@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuantBacktest Pro — Stock Strategy Backtester</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #060b14;
+  --bg2: #0b1120;
+  --bg3: #111827;
+  --bg4: #162035;
+  --border: #1a2d55;
+  --border2: #243a6e;
+  --accent: #00d4ff;
+  --accent2: #0099bb;
+  --green: #00ff9d;
+  --green2: #00cc7a;
+  --red: #ff4560;
+  --red2: #cc3048;
+  --yellow: #ffd700;
+  --text: #e2eaff;
+  --text2: #7a90b8;
+  --text3: #3d5080;
+  --mono: 'Courier New', 'Monaco', monospace;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --radius: 8px;
+  --radius2: 12px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.5;
+  min-height:100vh;
+}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent2)}
+
+/* ── HEADER ── */
+header{
+  background:linear-gradient(135deg,#060b14 0%,#0b1a30 100%);
+  border-bottom:1px solid var(--border);
+  padding:18px 32px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:sticky;
+  top:0;
+  z-index:100;
+  backdrop-filter:blur(8px);
+}
+.logo{display:flex;align-items:center;gap:14px}
+.logo-icon{
+  font-size:28px;
+  background:linear-gradient(135deg,var(--accent),var(--green));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 8px rgba(0,212,255,0.4));
+}
+.logo-text h1{
+  font-size:20px;
+  font-weight:700;
+  letter-spacing:0.5px;
+  background:linear-gradient(90deg,var(--text),var(--accent));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.logo-text p{font-size:11px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-top:1px}
+.header-badge{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(0,212,255,0.08);
+  border:1px solid rgba(0,212,255,0.2);
+  padding:6px 14px;border-radius:20px;
+  font-size:11px;color:var(--accent);letter-spacing:0.5px;
+}
+.badge-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 4px var(--green)}50%{opacity:0.5;box-shadow:0 0 10px var(--green)}}
+
+/* ── MAIN ── */
+main{max-width:1400px;margin:0 auto;padding:28px 24px}
+
+/* ── SECTION ── */
+.section{margin-bottom:24px}
+.section-title{
+  font-size:13px;font-weight:600;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text2);
+  margin-bottom:16px;display:flex;align-items:center;gap:8px;
+}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── CARD ── */
+.card{
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:var(--radius2);
+  padding:20px;
+}
+.card-title{
+  font-size:12px;font-weight:600;letter-spacing:1px;
+  text-transform:uppercase;color:var(--accent);
+  margin-bottom:16px;display:flex;align-items:center;gap:6px;
+}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{
+  border:2px dashed var(--border2);
+  border-radius:var(--radius2);
+  padding:48px 32px;
+  text-align:center;
+  cursor:pointer;
+  transition:all 0.3s;
+  background:var(--bg2);
+  position:relative;
+  overflow:hidden;
+}
+.upload-zone::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at center,rgba(0,212,255,0.03) 0%,transparent 70%);
+  pointer-events:none;
+}
+.upload-zone:hover,.upload-zone.drag-over{
+  border-color:var(--accent);
+  background:rgba(0,212,255,0.04);
+  box-shadow:0 0 30px rgba(0,212,255,0.1);
+}
+.upload-icon{font-size:42px;margin-bottom:12px;opacity:0.6}
+.upload-title{font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px}
+.upload-subtitle{font-size:12px;color:var(--text2)}
+.upload-formats{
+  margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+}
+.fmt-tag{
+  background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);
+  padding:3px 10px;border-radius:12px;font-size:11px;color:var(--accent);
+  font-family:var(--mono);
+}
+
+/* ── COLUMN DETECTION ── */
+.col-detect{
+  display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;
+}
+.col-chip{
+  display:flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:12px;font-size:11px;font-family:var(--mono);
+  background:rgba(0,255,157,0.08);border:1px solid rgba(0,255,157,0.2);color:var(--green);
+}
+.col-chip.missing{
+  background:rgba(255,69,96,0.08);border-color:rgba(255,69,96,0.2);color:var(--red);
+}
+.col-chip-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+th{
+  background:var(--bg4);padding:10px 12px;text-align:right;
+  color:var(--text2);font-weight:600;letter-spacing:0.5px;
+  font-size:11px;white-space:nowrap;border-bottom:1px solid var(--border);
+}
+th:first-child{text-align:left}
+td{padding:9px 12px;text-align:right;border-bottom:1px solid rgba(26,45,85,0.5);color:var(--text)}
+td:first-child{text-align:left;color:var(--text2)}
+tr:hover td{background:rgba(0,212,255,0.03)}
+tr:last-child td{border-bottom:none}
+
+/* ── GLOBAL PARAMS ── */
+.global-params{margin-bottom:20px}
+.params-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin-top:4px}
+.param-group label{display:block;font-size:11px;color:var(--text2);letter-spacing:0.5px;margin-bottom:8px}
+.slider-row{display:flex;align-items:center;gap:10px}
+.slider-row input[type=range]{
+  flex:1;-webkit-appearance:none;
+  height:4px;border-radius:2px;
+  background:linear-gradient(to right,var(--accent) 0%,var(--accent) var(--pct,50%),var(--border2) var(--pct,50%),var(--border2) 100%);
+  outline:none;cursor:pointer;
+}
+.slider-row input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;
+  border-radius:50%;background:var(--accent);
+  box-shadow:0 0 8px rgba(0,212,255,0.5);cursor:pointer;
+}
+.num-input{
+  width:72px;background:var(--bg4);border:1px solid var(--border2);
+  border-radius:6px;color:var(--text);padding:6px 8px;
+  font-family:var(--mono);font-size:13px;text-align:right;outline:none;
+}
+.num-input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,212,255,0.15)}
+.unit-label{font-size:12px;color:var(--text3);min-width:28px}
+.checkbox-row{display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer;font-size:12px;color:var(--text2)}
+.checkbox-row input[type=checkbox]{
+  width:16px;height:16px;accent-color:var(--accent);cursor:pointer;
+}
+
+/* ── STRATEGY TABS ── */
+.strat-tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--bg2);padding:4px;border-radius:10px;border:1px solid var(--border)}
+.tab-btn{
+  flex:1;padding:10px 8px;border:none;border-radius:7px;
+  background:transparent;color:var(--text2);font-size:12px;font-weight:600;
+  letter-spacing:0.3px;cursor:pointer;transition:all 0.2s;white-space:nowrap;
+}
+.tab-btn:hover{color:var(--text);background:rgba(255,255,255,0.04)}
+.tab-btn.active{
+  background:linear-gradient(135deg,rgba(0,212,255,0.15),rgba(0,212,255,0.05));
+  color:var(--accent);border:1px solid rgba(0,212,255,0.25);
+  box-shadow:0 2px 8px rgba(0,212,255,0.1);
+}
+
+/* ── STRATEGY PANEL ── */
+.strat-panel{display:none}
+.strat-panel.active{display:block}
+.strat-layout{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+@media(max-width:900px){.strat-layout{grid-template-columns:1fr}}
+
+.strat-params-card{position:sticky;top:80px}
+.strat-desc{font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.strat-param-item{margin-bottom:18px}
+.strat-param-item:last-child{margin-bottom:0}
+
+.run-btn{
+  width:100%;margin-top:20px;padding:12px;border:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#000;font-weight:700;font-size:13px;letter-spacing:1px;
+  text-transform:uppercase;border-radius:8px;cursor:pointer;
+  transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.run-btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,212,255,0.3)}
+.run-btn:active{transform:translateY(0)}
+
+.missing-cols-warn{
+  padding:12px 16px;border-radius:8px;font-size:12px;
+  background:rgba(255,69,96,0.08);border:1px solid rgba(255,69,96,0.25);color:var(--red);
+  margin-top:12px;
+}
+
+/* ── RESULTS AREA ── */
+.results-area{display:flex;flex-direction:column;gap:20px}
+
+/* ── METRICS GRID ── */
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.metric-card{
+  background:var(--bg4);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px 16px;text-align:center;
+  transition:border-color 0.2s;
+}
+.metric-card:hover{border-color:var(--border2)}
+.metric-label{font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.metric-value{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--text)}
+.metric-value.green{color:var(--green)}
+.metric-value.red{color:var(--red)}
+.metric-value.yellow{color:var(--yellow)}
+.metric-value.accent{color:var(--accent)}
+.metric-sub{font-size:10px;color:var(--text3);margin-top:3px;font-family:var(--mono)}
+
+/* ── CHART ── */
+.chart-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius2);padding:20px}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.chart-title{font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text2)}
+.chart-stats{display:flex;gap:16px}
+.chart-stat{font-size:11px;font-family:var(--mono)}
+.chart-stat .lbl{color:var(--text3)}
+.chart-stat .val{margin-left:4px}
+.chart-wrap{height:220px;position:relative}
+
+/* ── SUGGESTIONS ── */
+.suggestions-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius2);padding:20px}
+.suggestion-item{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:10px 14px;border-radius:8px;margin-bottom:8px;font-size:12px;line-height:1.5;
+}
+.suggestion-item:last-child{margin-bottom:0}
+.suggestion-item.info{background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.2);color:var(--text)}
+.suggestion-item.success{background:rgba(0,255,157,0.06);border:1px solid rgba(0,255,157,0.2);color:var(--green)}
+.suggestion-item.warning{background:rgba(255,215,0,0.06);border:1px solid rgba(255,215,0,0.2);color:var(--yellow)}
+.suggestion-item.danger{background:rgba(255,69,96,0.06);border:1px solid rgba(255,69,96,0.2);color:var(--red)}
+.suggestion-icon{font-size:14px;flex-shrink:0;margin-top:1px}
+
+/* ── SENSITIVITY ── */
+.sensitivity-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius2);padding:20px}
+.sens-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px;margin-top:8px}
+.sens-table th{
+  background:var(--bg4);padding:8px 10px;text-align:right;
+  color:var(--text2);font-size:11px;font-weight:600;letter-spacing:0.5px;
+  border-bottom:1px solid var(--border);
+}
+.sens-table th:first-child{text-align:left}
+.sens-table td{padding:8px 10px;text-align:right;border-bottom:1px solid rgba(26,45,85,0.4)}
+.sens-table td:first-child{text-align:left;color:var(--text2)}
+.sens-table tr:last-child td{border-bottom:none}
+.sens-table tr:hover td{background:rgba(0,212,255,0.03)}
+.sens-best{background:rgba(0,255,157,0.06) !important}
+.cell-bar{
+  display:inline-block;height:3px;border-radius:2px;
+  background:var(--accent);opacity:0.6;margin-left:6px;vertical-align:middle;
+}
+
+/* ── TRADE LOG ── */
+.tradelog-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius2);padding:20px}
+.tradelog-scroll{overflow-x:auto;max-height:360px;overflow-y:auto;margin-top:8px}
+.tradelog-scroll table th{background:var(--bg2);position:sticky;top:0;z-index:1}
+.win-row td{color:var(--text)}
+.loss-row td:last-child,.win-row td:last-child{font-weight:700}
+.win-badge{
+  display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;
+  background:rgba(0,255,157,0.12);color:var(--green);border:1px solid rgba(0,255,157,0.25);
+}
+.loss-badge{
+  display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;
+  background:rgba(255,69,96,0.12);color:var(--red);border:1px solid rgba(255,69,96,0.25);
+}
+
+/* ── EMPTY STATE ── */
+.empty-state{
+  text-align:center;padding:48px 24px;
+  color:var(--text3);
+}
+.empty-state .empty-icon{font-size:40px;margin-bottom:12px;opacity:0.4}
+.empty-state p{font-size:13px}
+
+/* ── ALERT ── */
+.alert{
+  padding:12px 16px;border-radius:8px;font-size:12px;margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.alert.info{background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);color:var(--accent)}
+
+/* ── NO TRADES ── */
+.no-trades{
+  text-align:center;padding:32px;color:var(--text3);font-size:13px;
+}
+
+/* ── FOOTER ── */
+footer{
+  border-top:1px solid var(--border);padding:16px 24px;
+  text-align:center;font-size:11px;color:var(--text3);margin-top:40px;
+}
+
+/* ── UTILITY ── */
+.hidden{display:none!important}
+.mono{font-family:var(--mono)}
+.flex-row{display:flex;align-items:center;gap:12px}
+.divider{height:1px;background:var(--border);margin:16px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">◈</div>
+    <div class="logo-text">
+      <h1>QuantBacktest Pro</h1>
+      <p>Systematic Stock Strategy Analyzer</p>
+    </div>
+  </div>
+  <div class="header-badge">
+    <span class="badge-dot"></span>
+    Browser-Based · No Server Required
+  </div>
+</header>
+
+<main>
+
+  <!-- UPLOAD -->
+  <section class="section" id="upload-section">
+    <div class="section-title">Data Source</div>
+    <div class="upload-zone" id="upload-zone">
+      <div class="upload-icon">📊</div>
+      <p class="upload-title">Drop your CSV file here or click to upload</p>
+      <p class="upload-subtitle">Auto-detects OHLCV · MACD · Signal · RSI · Histogram columns</p>
+      <div class="upload-formats">
+        <span class="fmt-tag">time</span>
+        <span class="fmt-tag">OHLCV</span>
+        <span class="fmt-tag">MACD</span>
+        <span class="fmt-tag">Signal line</span>
+        <span class="fmt-tag">Histogram</span>
+        <span class="fmt-tag">RSI</span>
+        <span class="fmt-tag">RSI-based MA</span>
+      </div>
+      <input type="file" id="file-input" accept=".csv" style="display:none">
+    </div>
+    <div id="upload-error" class="alert info hidden" style="margin-top:12px"></div>
+  </section>
+
+  <!-- PREVIEW -->
+  <section class="section hidden" id="preview-section">
+    <div class="section-title">Data Preview</div>
+    <div class="card">
+      <div class="card-title">📋 Detected Columns</div>
+      <div class="col-detect" id="col-detect"></div>
+      <div class="divider"></div>
+      <div class="card-title">First 10 Rows</div>
+      <div class="table-wrap">
+        <table id="preview-table"></table>
+      </div>
+      <div style="margin-top:10px;font-size:11px;color:var(--text3)" id="data-info"></div>
+    </div>
+  </section>
+
+  <!-- BACKTEST -->
+  <section class="section hidden" id="backtest-section">
+    <div class="section-title">Backtest Engine</div>
+
+    <!-- Global Settings -->
+    <div class="card global-params" style="margin-bottom:20px">
+      <div class="card-title">⚙️ Global Trade Execution Rules</div>
+      <div class="params-row">
+        <div class="param-group">
+          <label>Stop Loss %</label>
+          <div class="slider-row">
+            <input type="range" id="g-sl" min="0.5" max="20" step="0.5" value="5">
+            <input type="number" class="num-input" id="g-sl-val" min="0.5" max="20" step="0.5" value="5">
+            <span class="unit-label">%</span>
+          </div>
+        </div>
+        <div class="param-group">
+          <label>Take Profit %</label>
+          <div class="slider-row">
+            <input type="range" id="g-tp" min="1" max="50" step="1" value="10">
+            <input type="number" class="num-input" id="g-tp-val" min="1" max="50" step="1" value="10">
+            <span class="unit-label">%</span>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="g-use-tp" checked> Enable Take Profit
+          </label>
+        </div>
+        <div class="param-group">
+          <label>Max Holding Period</label>
+          <div class="slider-row">
+            <input type="range" id="g-mh" min="1" max="100" step="1" value="20">
+            <input type="number" class="num-input" id="g-mh-val" min="1" max="100" step="1" value="20">
+            <span class="unit-label">bars</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Strategy Tabs -->
+    <div class="strat-tabs" id="strat-tabs">
+      <button class="tab-btn active" data-tab="1">① MACD Crossover</button>
+      <button class="tab-btn" data-tab="2">② RSI Bounce</button>
+      <button class="tab-btn" data-tab="3">③ MACD + RSI</button>
+      <button class="tab-btn" data-tab="4">④ Histogram</button>
+    </div>
+
+    <!-- Strategy Panels generated by JS -->
+    <div id="strat-panels"></div>
+
+  </section>
+
+</main>
+
+<footer>QuantBacktest Pro · All computations run in-browser · No data is uploaded to any server</footer>
+
+<script>
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+let csvData = null;
+let colMap = {};
+let charts = {};
+let debounceTimers = {};
+
+// ═══════════════════════════════════════════════
+//  STRATEGY CONFIGS
+// ═══════════════════════════════════════════════
+const STRATEGIES = [
+  {
+    id: 1,
+    name: 'MACD Crossover',
+    desc: 'Enters long when MACD line crosses above Signal line (bullish crossover). Exits on bearish crossover. Filters weak signals with a minimum MACD threshold.',
+    required: ['macd','signal','open','high','low'],
+    params: [
+      { id: 'minMACDThreshold', label: 'Min MACD at Entry', min: -1, max: 0.5, step: 0.01, default: 0, unit: '', tip: 'Avoid entries when MACD is deeply negative' }
+    ],
+    sensitivityKey: 'minMACDThreshold',
+    sensitivityRange: [-0.3, -0.2, -0.1, -0.05, 0, 0.05, 0.1, 0.2, 0.3],
+    sensitivityLabel: 'Min MACD Threshold'
+  },
+  {
+    id: 2,
+    name: 'RSI Oversold Bounce',
+    desc: 'Enters when RSI crosses above the oversold level (default 30). Exits when RSI reaches overbought territory or drops back sharply, indicating failed bounce.',
+    required: ['rsi','open','high','low'],
+    params: [
+      { id: 'oversoldLevel',   label: 'Oversold Entry Level',  min: 15, max: 45, step: 1, default: 30, unit: '', tip: 'RSI must cross above this to enter' },
+      { id: 'overboughtLevel', label: 'Overbought Exit Level', min: 55, max: 85, step: 1, default: 70, unit: '', tip: 'RSI exit target on the upside' },
+      { id: 'exitDropLevel',   label: 'Drop-Back Exit Level',  min: 20, max: 50, step: 1, default: 35, unit: '', tip: 'Exit if RSI falls back below this' }
+    ],
+    sensitivityKey: 'oversoldLevel',
+    sensitivityRange: [20, 25, 28, 30, 32, 35, 38, 40],
+    sensitivityLabel: 'Oversold Level'
+  },
+  {
+    id: 3,
+    name: 'MACD + RSI Confluence',
+    desc: 'Dual-confirmation strategy: MACD bullish crossover AND RSI below entry cap (momentum building, not yet overbought). Exits on MACD bearish cross OR RSI exceeding exit level.',
+    required: ['macd','signal','rsi','open','high','low'],
+    params: [
+      { id: 'rsiEntryCap',  label: 'RSI Entry Cap',  min: 30, max: 70, step: 1, default: 50, unit: '', tip: 'RSI must be below this at entry' },
+      { id: 'rsiExitLevel', label: 'RSI Exit Level', min: 55, max: 85, step: 1, default: 70, unit: '', tip: 'Exit if RSI reaches this level' }
+    ],
+    sensitivityKey: 'rsiEntryCap',
+    sensitivityRange: [30, 35, 40, 45, 50, 55, 60, 65],
+    sensitivityLabel: 'RSI Entry Cap'
+  },
+  {
+    id: 4,
+    name: 'Histogram Reversal',
+    desc: 'Trades momentum shifts via the MACD Histogram. Enters when the histogram crosses zero from below (negative → positive), indicating increasing bullish momentum. Exits when it turns negative again.',
+    required: ['histogram','open','high','low'],
+    params: [
+      { id: 'minHistThreshold', label: 'Min Histogram at Cross', min: 0, max: 0.2, step: 0.005, default: 0, unit: '', tip: 'Minimum histogram value to confirm the crossover signal' }
+    ],
+    sensitivityKey: 'minHistThreshold',
+    sensitivityRange: [0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.07, 0.1],
+    sensitivityLabel: 'Min Histogram Threshold'
+  }
+];
+
+// ═══════════════════════════════════════════════
+//  CSV PARSER
+// ═══════════════════════════════════════════════
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { inQuotes = !inQuotes; continue; }
+    if (ch === ',' && !inQuotes) { result.push(current.trim()); current = ''; continue; }
+    current += ch;
+  }
+  result.push(current.trim());
+  return result;
+}
+
+function detectColumns(headers) {
+  const map = {};
+  headers.forEach((raw, i) => {
+    const h = raw.replace(/^\uFEFF/, '').replace(/"/g, '').trim().toLowerCase();
+    if (h === 'time' || h === 'date') map.time = i;
+    else if (h === 'open') map.open = i;
+    else if (h === 'high') map.high = i;
+    else if (h === 'low') map.low = i;
+    else if (h === 'close') map.close = i;
+    else if (h === 'volume') map.volume = i;
+    else if (h === 'macd') map.macd = i;
+    else if (h === 'signal line' || h === 'signal') map.signal = i;
+    else if (h === 'histogram' || h === 'hist' || h === 'macd histogram') map.histogram = i;
+    else if (h === 'rsi') map.rsi = i;
+    else if (h === 'rsi-based ma' || h === 'rsi based ma' || h === 'rsima') map.rsiMA = i;
+  });
+  return map;
+}
+
+function parseCSV(text) {
+  const raw = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const lines = raw.trim().split('\n');
+  if (lines.length < 2) throw new Error('CSV has too few rows');
+
+  const headers = parseCSVLine(lines[0]);
+  colMap = detectColumns(headers);
+
+  if (colMap.open === undefined || colMap.close === undefined) {
+    throw new Error('Could not detect OHLC columns. Make sure CSV has open/high/low/close headers.');
+  }
+
+  const data = [];
+  for (let i = 1; i < lines.length; i++) {
+    const vals = parseCSVLine(lines[i]);
+    if (vals.length < 4) continue;
+
+    const pf = (key) => {
+      if (colMap[key] === undefined) return NaN;
+      const v = vals[colMap[key]];
+      if (!v || v === '') return NaN;
+      return parseFloat(v.replace(/,/g, ''));
+    };
+
+    const row = {
+      time: colMap.time !== undefined ? vals[colMap.time] : `Bar ${i}`,
+      open: pf('open'), high: pf('high'), low: pf('low'), close: pf('close'),
+      volume: pf('volume'), macd: pf('macd'), signal: pf('signal'),
+      histogram: pf('histogram'), rsi: pf('rsi'), rsiMA: pf('rsiMA')
+    };
+    if (!isNaN(row.open) && !isNaN(row.close)) data.push(row);
+  }
+
+  if (data.length === 0) throw new Error('No valid data rows found after parsing.');
+  return { headers, data };
+}
+
+// ═══════════════════════════════════════════════
+//  SIGNAL GENERATORS
+// ═══════════════════════════════════════════════
+function signalMACDCrossover(data, p) {
+  return data.map((d, i) => {
+    if (i === 0) return { entry: false, exit: false };
+    const prev = data[i - 1];
+    const bullish = d.macd > d.signal && prev.macd <= prev.signal && d.macd >= p.minMACDThreshold;
+    const bearish = d.macd < d.signal && prev.macd >= prev.signal;
+    return { entry: bullish && !isNaN(d.macd) && !isNaN(d.signal), exit: bearish && !isNaN(d.macd) };
+  });
+}
+
+function signalRSIBounce(data, p) {
+  return data.map((d, i) => {
+    if (i === 0) return { entry: false, exit: false };
+    const prev = data[i - 1];
+    const entry = !isNaN(d.rsi) && d.rsi > p.oversoldLevel && prev.rsi <= p.oversoldLevel;
+    const exit = !isNaN(d.rsi) && (d.rsi >= p.overboughtLevel || d.rsi < p.exitDropLevel);
+    return { entry, exit };
+  });
+}
+
+function signalMACDRSI(data, p) {
+  return data.map((d, i) => {
+    if (i === 0) return { entry: false, exit: false };
+    const prev = data[i - 1];
+    const bullish = d.macd > d.signal && prev.macd <= prev.signal;
+    const bearish = d.macd < d.signal && prev.macd >= prev.signal;
+    const entry = bullish && d.rsi < p.rsiEntryCap && !isNaN(d.rsi) && !isNaN(d.macd);
+    const exit = (bearish || d.rsi > p.rsiExitLevel) && (!isNaN(d.macd) || !isNaN(d.rsi));
+    return { entry, exit };
+  });
+}
+
+function signalHistogram(data, p) {
+  return data.map((d, i) => {
+    if (i === 0) return { entry: false, exit: false };
+    const prev = data[i - 1];
+    const entry = !isNaN(d.histogram) && d.histogram > p.minHistThreshold && prev.histogram <= 0;
+    const exit = !isNaN(d.histogram) && d.histogram < 0;
+    return { entry, exit };
+  });
+}
+
+const SIGNAL_FNS = {
+  1: signalMACDCrossover,
+  2: signalRSIBounce,
+  3: signalMACDRSI,
+  4: signalHistogram
+};
+
+// ═══════════════════════════════════════════════
+//  BACKTEST ENGINE
+// ═══════════════════════════════════════════════
+function runBacktest(data, signals, gp) {
+  const { stopLoss, takeProfit, useTakeProfit, maxHoldingPeriod } = gp;
+  const trades = [];
+  let inTrade = false;
+  let entryBar = -1, entryPrice = 0, stopPrice = 0, tpPrice = 0;
+  let exitPending = null; // { reason, exitBar }
+
+  for (let i = 0; i < data.length; i++) {
+    // Process pending exit from previous bar signal
+    if (exitPending && inTrade) {
+      const ep = data[i].open;
+      trades.push(makeTrade(data, entryBar, i, entryPrice, ep, exitPending));
+      inTrade = false; exitPending = null; entryBar = -1;
+    }
+
+    // Check entry
+    if (!inTrade && i > 0 && signals[i - 1] && signals[i - 1].entry) {
+      inTrade = true;
+      entryBar = i;
+      entryPrice = data[i].open;
+      stopPrice = entryPrice * (1 - stopLoss / 100);
+      tpPrice = useTakeProfit ? entryPrice * (1 + takeProfit / 100) : Infinity;
+    }
+
+    if (inTrade) {
+      const bar = data[i];
+      let exitPrice = null, reason = null;
+
+      // Stop loss (intra-bar)
+      if (bar.open <= stopPrice) {
+        exitPrice = bar.open; reason = 'Stop Loss';
+      } else if (!isNaN(bar.low) && bar.low <= stopPrice) {
+        exitPrice = stopPrice; reason = 'Stop Loss';
+      }
+      // Take profit (intra-bar)
+      else if (useTakeProfit && bar.open >= tpPrice) {
+        exitPrice = bar.open; reason = 'Take Profit';
+      } else if (useTakeProfit && !isNaN(bar.high) && bar.high >= tpPrice) {
+        exitPrice = tpPrice; reason = 'Take Profit';
+      }
+
+      if (exitPrice !== null) {
+        trades.push(makeTrade(data, entryBar, i, entryPrice, exitPrice, reason));
+        inTrade = false; entryBar = -1;
+      } else {
+        const barsHeld = i - entryBar + 1;
+        const sigExit = signals[i] && signals[i].exit;
+        const maxHit = barsHeld >= maxHoldingPeriod;
+
+        if (sigExit || maxHit) {
+          const rsn = maxHit ? 'Max Hold' : 'Signal';
+          if (i + 1 < data.length) {
+            exitPending = rsn;
+          } else {
+            trades.push(makeTrade(data, entryBar, i, entryPrice, bar.close, rsn + ' (EOD)'));
+            inTrade = false; entryBar = -1;
+          }
+        }
+      }
+    }
+  }
+
+  // Close open trade at end
+  if (inTrade && data.length > 0) {
+    const last = data[data.length - 1];
+    trades.push(makeTrade(data, entryBar, data.length - 1, entryPrice, last.close, 'Open at End'));
+  }
+
+  return trades;
+}
+
+function makeTrade(data, entryBar, exitBar, entryPrice, exitPrice, reason) {
+  const pnlPct = (exitPrice - entryPrice) / entryPrice * 100;
+  return {
+    entryDate: data[entryBar].time,
+    exitDate: data[exitBar].time,
+    entryPrice, exitPrice,
+    pnlPct,
+    result: pnlPct > 0 ? 'WIN' : 'LOSS',
+    reason,
+    bars: exitBar - entryBar
+  };
+}
+
+// ═══════════════════════════════════════════════
+//  ANALYTICS
+// ═══════════════════════════════════════════════
+function calcAnalytics(trades) {
+  if (!trades || trades.length === 0) {
+    return {
+      totalTrades: 0, winRate: 0, profitTrades: 0, lossTrades: 0,
+      avgWin: 0, avgLoss: 0, grossProfit: 0, grossLoss: 0,
+      profitFactor: 0, maxDrawdown: 0, bestTrade: 0, worstTrade: 0,
+      equityCurve: [10000], equityDates: ['Start'],
+      finalEquity: 10000, totalReturn: 0
+    };
+  }
+
+  const winners = trades.filter(t => t.pnlPct > 0);
+  const losers  = trades.filter(t => t.pnlPct <= 0);
+
+  const winRate     = winners.length / trades.length * 100;
+  const avgWin      = winners.length ? winners.reduce((s, t) => s + t.pnlPct, 0) / winners.length : 0;
+  const avgLoss     = losers.length  ? losers.reduce((s, t) => s + t.pnlPct, 0)  / losers.length  : 0;
+  const grossProfit = winners.reduce((s, t) => s + t.pnlPct, 0);
+  const grossLoss   = Math.abs(losers.reduce((s, t) => s + t.pnlPct, 0));
+  const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 99.99 : 0;
+
+  let equity = 10000;
+  const equityCurve = [equity];
+  const equityDates = ['Start'];
+  let peak = equity, maxDrawdown = 0;
+
+  for (const t of trades) {
+    equity = equity * (1 + t.pnlPct / 100);
+    equityCurve.push(+equity.toFixed(2));
+    equityDates.push(t.exitDate);
+    if (equity > peak) peak = equity;
+    const dd = (peak - equity) / peak * 100;
+    if (dd > maxDrawdown) maxDrawdown = dd;
+  }
+
+  return {
+    totalTrades: trades.length,
+    winRate, profitTrades: winners.length, lossTrades: losers.length,
+    avgWin, avgLoss, grossProfit, grossLoss, profitFactor,
+    maxDrawdown,
+    bestTrade:  Math.max(...trades.map(t => t.pnlPct)),
+    worstTrade: Math.min(...trades.map(t => t.pnlPct)),
+    equityCurve, equityDates,
+    finalEquity: equity,
+    totalReturn: (equity - 10000) / 10000 * 100
+  };
+}
+
+// ═══════════════════════════════════════════════
+//  SUGGESTIONS
+// ═══════════════════════════════════════════════
+function generateSuggestions(a) {
+  const s = [];
+  if (a.totalTrades === 0) {
+    s.push({ type: 'info', icon: 'ℹ️', text: 'No trades generated. Relax entry conditions or verify indicator data is present.' });
+    return s;
+  }
+  if (a.winRate < 40) s.push({ type: 'warning', icon: '⚠️', text: `Win rate of ${a.winRate.toFixed(1)}% is below 40%. Consider tightening entry conditions to filter lower-quality signals.` });
+  if (a.winRate > 70 && a.totalTrades < 10) s.push({ type: 'info', icon: '🔍', text: `High win rate (${a.winRate.toFixed(1)}%) but only ${a.totalTrades} trades — sample size is small. Relax entry conditions for more data points.` });
+  if (a.avgLoss !== 0 && Math.abs(a.avgLoss) > Math.abs(a.avgWin)) s.push({ type: 'warning', icon: '⚖️', text: `Average loss (${Math.abs(a.avgLoss).toFixed(2)}%) exceeds average win (${a.avgWin.toFixed(2)}%). Tighten stop loss or raise take profit target.` });
+  if (a.maxDrawdown > 20) s.push({ type: 'danger', icon: '🚨', text: `Max drawdown of ${a.maxDrawdown.toFixed(1)}% exceeds 20%. High risk. Consider tighter stops or position sizing rules.` });
+  if (a.profitFactor < 1 && a.totalTrades > 0) s.push({ type: 'danger', icon: '📉', text: `Profit factor of ${a.profitFactor.toFixed(2)} is below 1.0. The strategy is net losing on this dataset.` });
+  if (a.profitFactor >= 1.5 && a.profitFactor < 99) s.push({ type: 'success', icon: '✅', text: `Solid profit factor of ${a.profitFactor.toFixed(2)}. Strategy shows edge. Monitor for curve-fitting if this was optimized.` });
+  if (a.profitFactor >= 99) s.push({ type: 'info', icon: '⚡', text: `No losing trades recorded. This may indicate too few trades or a very favorable data period.` });
+  if (a.totalReturn > 50) s.push({ type: 'success', icon: '🏆', text: `Total return of ${a.totalReturn.toFixed(1)}% on this dataset. Strong absolute performance.` });
+  if (a.totalTrades > 0 && a.totalTrades < 5) s.push({ type: 'info', icon: '🔬', text: `Only ${a.totalTrades} trade(s) — statistically insufficient. Results may not be reliable.` });
+  return s;
+}
+
+// ═══════════════════════════════════════════════
+//  SENSITIVITY ANALYSIS
+// ═══════════════════════════════════════════════
+function runSensitivity(stratId, baseParams, gp) {
+  const cfg = STRATEGIES.find(s => s.id === stratId);
+  const signalFn = SIGNAL_FNS[stratId];
+  return cfg.sensitivityRange.map(val => {
+    const p = { ...baseParams, [cfg.sensitivityKey]: val };
+    const signals = signalFn(csvData, p);
+    const trades  = runBacktest(csvData, signals, gp);
+    const a       = calcAnalytics(trades);
+    return {
+      paramValue: val,
+      totalTrades: a.totalTrades,
+      winRate: +a.winRate.toFixed(1),
+      profitFactor: +a.profitFactor.toFixed(2),
+      maxDrawdown: +a.maxDrawdown.toFixed(1),
+      totalReturn: +a.totalReturn.toFixed(1)
+    };
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  GET GLOBAL PARAMS
+// ═══════════════════════════════════════════════
+function getGlobalParams() {
+  return {
+    stopLoss:         parseFloat(document.getElementById('g-sl-val').value)  || 5,
+    takeProfit:       parseFloat(document.getElementById('g-tp-val').value)   || 10,
+    useTakeProfit:    document.getElementById('g-use-tp').checked,
+    maxHoldingPeriod: parseInt(document.getElementById('g-mh-val').value)     || 20
+  };
+}
+
+// ═══════════════════════════════════════════════
+//  GET STRATEGY PARAMS
+// ═══════════════════════════════════════════════
+function getStrategyParams(stratId) {
+  const cfg = STRATEGIES.find(s => s.id === stratId);
+  const p = {};
+  cfg.params.forEach(par => {
+    const el = document.getElementById(`p${stratId}-${par.id}`);
+    p[par.id] = el ? parseFloat(el.value) : par.default;
+  });
+  return p;
+}
+
+// ═══════════════════════════════════════════════
+//  CHECK REQUIRED COLUMNS
+// ═══════════════════════════════════════════════
+function checkRequired(stratId) {
+  const cfg = STRATEGIES.find(s => s.id === stratId);
+  const missing = cfg.required.filter(c => colMap[c] === undefined && !['open','high','low'].includes(c));
+  // open/high/low required always
+  const missingOHLC = ['open','high','low'].filter(c => colMap[c] === undefined);
+  return [...missing, ...missingOHLC];
+}
+
+// ═══════════════════════════════════════════════
+//  EXECUTE BACKTEST & RENDER
+// ═══════════════════════════════════════════════
+function executeBacktest(stratId) {
+  const cfg = STRATEGIES.find(s => s.id === stratId);
+  const missing = checkRequired(stratId);
+
+  const resultsEl  = document.getElementById(`results-${stratId}`);
+  const warnEl     = document.getElementById(`warn-${stratId}`);
+
+  if (missing.length > 0) {
+    warnEl.textContent = `Missing columns: ${missing.join(', ')}. This strategy requires these indicators in your CSV.`;
+    warnEl.classList.remove('hidden');
+    resultsEl.classList.add('hidden');
+    return;
+  }
+  warnEl.classList.add('hidden');
+
+  const stratParams = getStrategyParams(stratId);
+  const gp          = getGlobalParams();
+  const signalFn    = SIGNAL_FNS[stratId];
+  const signals     = signalFn(csvData, stratParams);
+  const trades      = runBacktest(csvData, signals, gp);
+  const a           = calcAnalytics(trades);
+
+  resultsEl.classList.remove('hidden');
+
+  renderMetrics(stratId, a);
+  renderChart(stratId, a);
+  renderSuggestions(stratId, a);
+  renderSensitivity(stratId, stratParams, gp, cfg);
+  renderTradeLog(stratId, trades);
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER METRICS
+// ═══════════════════════════════════════════════
+function renderMetrics(stratId, a) {
+  const el = document.getElementById(`metrics-${stratId}`);
+  const pf = a.profitFactor >= 99 ? '∞' : a.profitFactor.toFixed(2);
+  const winCls  = a.winRate >= 50 ? 'green' : a.winRate >= 40 ? 'yellow' : 'red';
+  const pfCls   = a.profitFactor >= 1.5 ? 'green' : a.profitFactor >= 1 ? 'yellow' : 'red';
+  const ddCls   = a.maxDrawdown <= 10 ? 'green' : a.maxDrawdown <= 20 ? 'yellow' : 'red';
+  const retCls  = a.totalReturn >= 0 ? 'green' : 'red';
+
+  el.innerHTML = `
+    <div class="metric-card">
+      <div class="metric-label">Win Rate</div>
+      <div class="metric-value ${winCls}">${a.winRate.toFixed(1)}<span style="font-size:14px">%</span></div>
+      <div class="metric-sub">${a.profitTrades}W / ${a.lossTrades}L</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total Trades</div>
+      <div class="metric-value accent">${a.totalTrades}</div>
+      <div class="metric-sub">signals executed</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Profit Factor</div>
+      <div class="metric-value ${pfCls}">${pf}</div>
+      <div class="metric-sub">gross P / gross L</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Max Drawdown</div>
+      <div class="metric-value ${ddCls}">${a.maxDrawdown.toFixed(1)}<span style="font-size:14px">%</span></div>
+      <div class="metric-sub">peak-to-trough</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avg Win</div>
+      <div class="metric-value green">+${a.avgWin.toFixed(2)}<span style="font-size:14px">%</span></div>
+      <div class="metric-sub">per winning trade</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avg Loss</div>
+      <div class="metric-value red">${a.avgLoss.toFixed(2)}<span style="font-size:14px">%</span></div>
+      <div class="metric-sub">per losing trade</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Best Trade</div>
+      <div class="metric-value green">+${a.bestTrade.toFixed(2)}<span style="font-size:14px">%</span></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Worst Trade</div>
+      <div class="metric-value red">${a.worstTrade.toFixed(2)}<span style="font-size:14px">%</span></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total Return</div>
+      <div class="metric-value ${retCls}">${a.totalReturn >= 0 ? '+' : ''}${a.totalReturn.toFixed(1)}<span style="font-size:14px">%</span></div>
+      <div class="metric-sub">on $10,000</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Final Equity</div>
+      <div class="metric-value ${retCls}">$${a.finalEquity.toFixed(0)}</div>
+      <div class="metric-sub">from $10,000</div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER CHART
+// ═══════════════════════════════════════════════
+function renderChart(stratId, a) {
+  const canvas = document.getElementById(`chart-${stratId}`);
+  if (!canvas) return;
+
+  if (charts[stratId]) { charts[stratId].destroy(); }
+
+  const maxTicks = 12;
+  const step = Math.max(1, Math.floor(a.equityDates.length / maxTicks));
+  const labels = a.equityDates.map((d, i) => (i % step === 0 || i === a.equityDates.length - 1) ? d : '');
+
+  const isPositive = a.finalEquity >= 10000;
+  const lineColor  = isPositive ? '#00ff9d' : '#ff4560';
+  const fillColor  = isPositive ? 'rgba(0,255,157,0.08)' : 'rgba(255,69,96,0.08)';
+
+  // Chart summary
+  const summaryEl = document.getElementById(`chart-summary-${stratId}`);
+  if (summaryEl) {
+    const retSign = a.totalReturn >= 0 ? '+' : '';
+    summaryEl.innerHTML = `
+      <span class="chart-stat"><span class="lbl">Final:</span> <span class="val" style="color:${lineColor}">$${a.finalEquity.toFixed(0)}</span></span>
+      <span class="chart-stat"><span class="lbl">Return:</span> <span class="val" style="color:${lineColor}">${retSign}${a.totalReturn.toFixed(1)}%</span></span>
+      <span class="chart-stat"><span class="lbl">Max DD:</span> <span class="val" style="color:var(--red)">${a.maxDrawdown.toFixed(1)}%</span></span>
+    `;
+  }
+
+  charts[stratId] = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Portfolio',
+        data: a.equityCurve,
+        borderColor: lineColor,
+        backgroundColor: fillColor,
+        fill: true,
+        tension: 0.35,
+        pointRadius: a.equityCurve.length < 30 ? 4 : 0,
+        pointHoverRadius: 5,
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 600 },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0d1525',
+          borderColor: '#1a2d55',
+          borderWidth: 1,
+          titleColor: '#7a90b8',
+          bodyColor: '#e2eaff',
+          callbacks: {
+            label: ctx => ` $${ctx.raw.toFixed(2)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#4a5a7a', maxTicksLimit: 8, font: { size: 10, family: 'Courier New' } },
+          grid: { color: 'rgba(26,45,85,0.5)' }
+        },
+        y: {
+          ticks: { color: '#4a5a7a', callback: v => '$' + v.toFixed(0), font: { size: 10, family: 'Courier New' } },
+          grid: { color: 'rgba(26,45,85,0.5)' }
+        }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER SUGGESTIONS
+// ═══════════════════════════════════════════════
+function renderSuggestions(stratId, a) {
+  const el = document.getElementById(`suggestions-${stratId}`);
+  const suggestions = generateSuggestions(a);
+  el.innerHTML = suggestions.map(s =>
+    `<div class="suggestion-item ${s.type}"><span class="suggestion-icon">${s.icon}</span><span>${s.text}</span></div>`
+  ).join('') || '<div class="no-trades" style="padding:16px">No specific suggestions for this configuration.</div>';
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER SENSITIVITY
+// ═══════════════════════════════════════════════
+function renderSensitivity(stratId, baseParams, gp, cfg) {
+  const el = document.getElementById(`sensitivity-${stratId}`);
+  const rows = runSensitivity(stratId, baseParams, gp);
+
+  // Find best by profit factor
+  const maxPF = Math.max(...rows.map(r => r.profitFactor));
+  const maxWR = Math.max(...rows.map(r => r.winRate));
+
+  el.innerHTML = `
+    <p style="font-size:11px;color:var(--text3);margin-bottom:10px">
+      Varying <strong style="color:var(--accent)">${cfg.sensitivityLabel}</strong> across range. Other parameters held constant.
+    </p>
+    <div class="table-wrap">
+      <table class="sens-table">
+        <thead>
+          <tr>
+            <th>${cfg.sensitivityLabel}</th>
+            <th>Trades</th>
+            <th>Win Rate</th>
+            <th>Profit Factor</th>
+            <th>Max DD</th>
+            <th>Return %</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => {
+            const isBest = r.profitFactor === maxPF && maxPF > 0;
+            const wrBar  = maxWR > 0 ? Math.round(r.winRate / maxWR * 60) : 0;
+            const pfColor = r.profitFactor >= 1.5 ? 'var(--green)' : r.profitFactor >= 1 ? 'var(--yellow)' : 'var(--red)';
+            const retColor = r.totalReturn >= 0 ? 'var(--green)' : 'var(--red)';
+            return `
+              <tr class="${isBest ? 'sens-best' : ''}">
+                <td style="color:var(--accent)">${r.paramValue}</td>
+                <td>${r.totalTrades}</td>
+                <td>
+                  ${r.winRate}%
+                  <span class="cell-bar" style="width:${wrBar}px"></span>
+                </td>
+                <td style="color:${pfColor};font-weight:600">${r.profitFactor >= 99 ? '∞' : r.profitFactor}</td>
+                <td style="color:${r.maxDrawdown > 20 ? 'var(--red)' : r.maxDrawdown > 10 ? 'var(--yellow)' : 'var(--green)'}">${r.maxDrawdown}%</td>
+                <td style="color:${retColor}">${r.totalReturn >= 0 ? '+' : ''}${r.totalReturn}%</td>
+              </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER TRADE LOG
+// ═══════════════════════════════════════════════
+function renderTradeLog(stratId, trades) {
+  const el = document.getElementById(`tradelog-${stratId}`);
+  if (!trades || trades.length === 0) {
+    el.innerHTML = '<div class="no-trades">No trades to display.</div>';
+    return;
+  }
+
+  el.innerHTML = `
+    <div class="tradelog-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:left">#</th>
+            <th style="text-align:left">Entry Date</th>
+            <th style="text-align:left">Exit Date</th>
+            <th>Bars</th>
+            <th>Entry Price</th>
+            <th>Exit Price</th>
+            <th>P&L %</th>
+            <th>Exit Reason</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${trades.map((t, i) => {
+            const pnlColor = t.pnlPct > 0 ? 'var(--green)' : 'var(--red)';
+            const badge = t.result === 'WIN'
+              ? '<span class="win-badge">WIN</span>'
+              : '<span class="loss-badge">LOSS</span>';
+            return `
+              <tr class="${t.result === 'WIN' ? 'win-row' : 'loss-row'}">
+                <td style="text-align:left;color:var(--text3)">${i + 1}</td>
+                <td style="text-align:left">${t.entryDate}</td>
+                <td style="text-align:left">${t.exitDate}</td>
+                <td>${t.bars}</td>
+                <td>${t.entryPrice.toFixed(4)}</td>
+                <td>${t.exitPrice.toFixed(4)}</td>
+                <td style="color:${pnlColor};font-weight:700">${t.pnlPct >= 0 ? '+' : ''}${t.pnlPct.toFixed(2)}%</td>
+                <td style="color:var(--text3);font-size:11px">${t.reason}</td>
+                <td>${badge}</td>
+              </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:8px;text-align:right">${trades.length} trades total</div>`;
+}
+
+// ═══════════════════════════════════════════════
+//  BUILD STRATEGY PANELS HTML
+// ═══════════════════════════════════════════════
+function buildStrategyPanels() {
+  const container = document.getElementById('strat-panels');
+  container.innerHTML = STRATEGIES.map(cfg => `
+    <div class="strat-panel ${cfg.id === 1 ? 'active' : ''}" id="strat-panel-${cfg.id}">
+      <div class="strat-layout">
+
+        <!-- LEFT: PARAMS -->
+        <div class="card strat-params-card">
+          <div class="card-title">🎛️ Strategy ${cfg.id} Parameters</div>
+          <p class="strat-desc">${cfg.desc}</p>
+
+          ${cfg.params.map(par => `
+            <div class="strat-param-item">
+              <div class="param-group">
+                <label>${par.label}</label>
+                <div class="slider-row">
+                  <input type="range"
+                    id="r${cfg.id}-${par.id}"
+                    min="${par.min}" max="${par.max}" step="${par.step}" value="${par.default}"
+                    oninput="syncParam(${cfg.id},'${par.id}',this.value,'num')">
+                  <input type="number" class="num-input"
+                    id="p${cfg.id}-${par.id}"
+                    min="${par.min}" max="${par.max}" step="${par.step}" value="${par.default}"
+                    oninput="syncParam(${cfg.id},'${par.id}',this.value,'range')">
+                </div>
+                ${par.tip ? `<div style="font-size:10px;color:var(--text3);margin-top:4px">${par.tip}</div>` : ''}
+              </div>
+            </div>
+          `).join('')}
+
+          <div id="warn-${cfg.id}" class="missing-cols-warn hidden"></div>
+
+          <button class="run-btn" onclick="executeBacktest(${cfg.id})">
+            ▶ Run Backtest
+          </button>
+        </div>
+
+        <!-- RIGHT: RESULTS -->
+        <div class="results-area">
+
+          <div id="results-${cfg.id}" class="hidden">
+            <!-- Metrics -->
+            <div class="card">
+              <div class="card-title">📈 Performance Metrics</div>
+              <div class="metrics-grid" id="metrics-${cfg.id}"></div>
+            </div>
+
+            <!-- Equity Curve -->
+            <div class="chart-card">
+              <div class="chart-header">
+                <span class="chart-title">Equity Curve</span>
+                <div class="chart-stats" id="chart-summary-${cfg.id}"></div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chart-${cfg.id}"></canvas>
+              </div>
+            </div>
+
+            <!-- Suggestions -->
+            <div class="suggestions-card">
+              <div class="card-title">💡 Analysis & Suggestions</div>
+              <div id="suggestions-${cfg.id}"></div>
+            </div>
+
+            <!-- Sensitivity -->
+            <div class="sensitivity-card">
+              <div class="card-title">🔬 Parameter Sensitivity — ${cfg.sensitivityLabel}</div>
+              <div id="sensitivity-${cfg.id}"></div>
+            </div>
+
+            <!-- Trade Log -->
+            <div class="tradelog-card">
+              <div class="card-title">📋 Trade Log</div>
+              <div id="tradelog-${cfg.id}"></div>
+            </div>
+          </div>
+
+          <!-- Empty state before run -->
+          <div id="empty-${cfg.id}" class="card empty-state">
+            <div class="empty-icon">📊</div>
+            <p>Configure parameters and click <strong>Run Backtest</strong> to analyze this strategy.</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  // Hook up "hide empty / show results" logic
+  STRATEGIES.forEach(cfg => {
+    const resultsEl = document.getElementById(`results-${cfg.id}`);
+    const emptyEl   = document.getElementById(`empty-${cfg.id}`);
+    const origExec  = executeBacktest;
+    // Patch: hide empty when results shown
+  });
+}
+
+// Override executeBacktest to hide empty state
+const _origExecute = executeBacktest;
+function executeBacktest(stratId) {
+  const empty = document.getElementById(`empty-${stratId}`);
+  if (empty) empty.classList.add('hidden');
+  _origExecute(stratId);
+}
+
+// ═══════════════════════════════════════════════
+//  PARAM SYNC (slider ↔ number input)
+// ═══════════════════════════════════════════════
+function syncParam(stratId, paramId, value, source) {
+  if (source === 'num') {
+    const num = document.getElementById(`p${stratId}-${paramId}`);
+    if (num) num.value = value;
+  } else {
+    const range = document.getElementById(`r${stratId}-${paramId}`);
+    if (range) range.value = value;
+  }
+  debounceRun(stratId);
+}
+
+function debounceRun(stratId) {
+  clearTimeout(debounceTimers[stratId]);
+  debounceTimers[stratId] = setTimeout(() => {
+    if (document.getElementById(`results-${stratId}`) &&
+        !document.getElementById(`results-${stratId}`).classList.contains('hidden')) {
+      executeBacktest(stratId);
+    }
+  }, 400);
+}
+
+// Sync global params
+function syncGlobal(sliderId, valId, value) {
+  document.getElementById(valId).value = value;
+  updateAllActiveResults();
+}
+function syncGlobalVal(sliderId, valId, value) {
+  document.getElementById(sliderId).value = value;
+  updateAllActiveResults();
+}
+
+function updateAllActiveResults() {
+  STRATEGIES.forEach(cfg => {
+    const r = document.getElementById(`results-${cfg.id}`);
+    if (r && !r.classList.contains('hidden')) {
+      debounceRun(cfg.id);
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  SLIDER GRADIENT UPDATE
+// ═══════════════════════════════════════════════
+function updateSliderGradient(el) {
+  const min = parseFloat(el.min), max = parseFloat(el.max), val = parseFloat(el.value);
+  const pct = ((val - min) / (max - min) * 100).toFixed(1);
+  el.style.setProperty('--pct', pct + '%');
+}
+document.addEventListener('input', e => {
+  if (e.target.type === 'range') updateSliderGradient(e.target);
+});
+
+// ═══════════════════════════════════════════════
+//  PREVIEW TABLE
+// ═══════════════════════════════════════════════
+function buildPreviewTable(headers, data) {
+  const preview = data.slice(0, 10);
+  const cleanHeaders = headers.map(h => h.replace(/^\uFEFF/, '').trim());
+  const table = document.getElementById('preview-table');
+  table.innerHTML = `
+    <thead><tr>${cleanHeaders.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>
+      ${preview.map(row => {
+        const vals = cleanHeaders.map((h, i) => {
+          const keys = Object.keys(colMap);
+          const key = keys.find(k => colMap[k] === i);
+          if (key && row[key] !== undefined) {
+            const v = row[key];
+            return `<td>${isNaN(v) ? v : typeof v === 'number' ? v.toFixed(4) : v}</td>`;
+          }
+          return `<td style="color:var(--text3)">—</td>`;
+        }).join('');
+        return `<tr>${vals}</tr>`;
+      }).join('')}
+    </tbody>`;
+}
+
+// ═══════════════════════════════════════════════
+//  COLUMN DETECTION CHIPS
+// ═══════════════════════════════════════════════
+function buildColChips() {
+  const wanted = [
+    { key: 'time', label: 'time' }, { key: 'open', label: 'open' },
+    { key: 'high', label: 'high' }, { key: 'low', label: 'low' },
+    { key: 'close', label: 'close' }, { key: 'volume', label: 'volume' },
+    { key: 'macd', label: 'MACD' }, { key: 'signal', label: 'Signal line' },
+    { key: 'histogram', label: 'Histogram' }, { key: 'rsi', label: 'RSI' },
+    { key: 'rsiMA', label: 'RSI-based MA' }
+  ];
+  const el = document.getElementById('col-detect');
+  el.innerHTML = wanted.map(w => {
+    const found = colMap[w.key] !== undefined;
+    return `<span class="col-chip ${found ? '' : 'missing'}">
+      <span class="col-chip-dot"></span>
+      ${w.label}${found ? '' : ' ✗'}
+    </span>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  CSV UPLOAD HANDLERS
+// ═══════════════════════════════════════════════
+function handleFile(file) {
+  if (!file) return;
+  if (!file.name.endsWith('.csv')) {
+    showError('Please upload a .csv file.');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const { headers, data } = parseCSV(e.target.result);
+      csvData = data;
+
+      buildColChips();
+      buildPreviewTable(headers, data);
+
+      document.getElementById('data-info').textContent =
+        `${data.length.toLocaleString()} rows loaded · File: ${file.name}`;
+
+      document.getElementById('preview-section').classList.remove('hidden');
+      document.getElementById('backtest-section').classList.remove('hidden');
+
+      // Init all sliders gradient
+      setTimeout(() => {
+        document.querySelectorAll('input[type=range]').forEach(updateSliderGradient);
+      }, 50);
+
+    } catch (err) {
+      showError('Parse error: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function showError(msg) {
+  const el = document.getElementById('upload-error');
+  el.textContent = '⚠️ ' + msg;
+  el.classList.remove('hidden');
+}
+
+// Drop zone
+const zone = document.getElementById('upload-zone');
+zone.addEventListener('click', () => document.getElementById('file-input').click());
+
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+  e.preventDefault();
+  zone.classList.remove('drag-over');
+  handleFile(e.dataTransfer.files[0]);
+});
+
+document.getElementById('file-input').addEventListener('change', e => handleFile(e.target.files[0]));
+
+// Tab switching
+document.getElementById('strat-tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  const tab = btn.dataset.tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.strat-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(`strat-panel-${tab}`).classList.add('active');
+});
+
+// Global param sliders
+['sl','tp','mh'].forEach(id => {
+  const slider = document.getElementById(`g-${id}`);
+  const numEl  = document.getElementById(`g-${id}-val`);
+  slider.addEventListener('input', () => { numEl.value = slider.value; updateAllActiveResults(); });
+  numEl.addEventListener('input', () => { slider.value = numEl.value; updateAllActiveResults(); });
+});
+document.getElementById('g-use-tp').addEventListener('change', updateAllActiveResults);
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+buildStrategyPanels();
+document.querySelectorAll('input[type=range]').forEach(updateSliderGradient);
+</script>
+</body>
+</html>
